@@ -11,36 +11,40 @@ architectury {
     fabric()
 }
 
-configurations {
-    common
-    bundle // Don't use shadow from the shadow plugin since it *excludes* files.
-    compileOnly.extendsFrom common
-    runtimeOnly.extendsFrom common
-    developmentFabric.extendsFrom common
-}
-
 loom {
     accessWidenerPath = project(":common").loom.accessWidenerPath
 
     runs {
         client {
             client()
-            runDir = "run/fabric/client"
-            ideConfigGenerated = true
+            setRunDirectory(file("run/fabric/client"))
+            setProgramArguments(['--username', "SVC-Dev.${new Random().nextInt(1000)}"])
+            setGenerateRunConfig(true)
         }
 
         server {
             server()
-            runDir = "run/fabric/server"
-            ideConfigGenerated = true
+            setRunDirectory(file("run/fabric/server"))
+            setProgramArguments(["--nogui"])
+            setGenerateRunConfig(true)
         }
     }
 }
 
-//runClient.doFirst {
-//    args = ['--username', "SVC-Dev.${new Random().nextInt(1000)}"]
-//}
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    bundle {  // Don't use shadow from the shadow plugin since it *excludes* files.
+        canBeResolved = true
+        canBeConsumed = false
+    }
 
+    compileOnly.extendsFrom common
+    runtimeOnly.extendsFrom common
+    developmentFabric.extendsFrom common
+}
 
 dependencies {
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
@@ -70,7 +74,17 @@ dependencies {
 
     // Multi-loader -- common module embed.
     common(project(path: ":common")) { transitive false }
-    bundle(project(path: ":common", configuration: "transformProductionFabric")) { transitive false }
+    bundle(project(path: ":common", configuration: "transformProductionFabric"))
+}
+
+jar {
+    archiveClassifier.set("dev")
+}
+
+sourcesJar {
+    def commonSources = project(":common").sourcesJar
+    dependsOn commonSources
+    from commonSources.archiveFile.map { zipTree(it) }
 }
 
 shadowJar {
@@ -85,16 +99,18 @@ shadowJar {
     relocate 'javazoom', "de.maxhenkel.${mod_id}.javazoom"
 }
 
-jar {
-    archiveClassifier.set("dev")
-}
+assemble.dependsOn shadowJar
 
-sourcesJar {
-    def commonSources = project(":common").sourcesJar
-    dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
+configurations {
+    apiElements {
+        outgoing.artifacts.clear()
+        outgoing.artifact(shadowJar)
+    }
+    runtimeElements {
+        outgoing.artifacts.clear()
+        outgoing.artifact(shadowJar)
+    }
 }
-
 
 //todo: see if there's a nice way to de-duplicate this across loaders.
 

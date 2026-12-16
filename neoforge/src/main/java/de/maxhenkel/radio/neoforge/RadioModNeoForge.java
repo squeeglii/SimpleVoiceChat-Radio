@@ -1,5 +1,6 @@
-package de.maxhenkel.radio;
+package de.maxhenkel.radio.neoforge;
 
+import de.maxhenkel.radio.Radio;
 import de.maxhenkel.radio.command.RadioCommands;
 import de.maxhenkel.radio.events.LifecycleEvents;
 import net.minecraft.server.level.ServerLevel;
