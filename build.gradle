@@ -38,7 +38,6 @@ subprojects {
         filteringCharset "UTF-8"
 
         HashMap modifiedSrc = new HashMap<>(project.properties)
-        modifiedSrc.put("mod_title", project.property("archives_base_name").toString().toLowerCase())
         modifiedSrc.put("mod_version", formattedBaseVersion)
 
         modifiedSrc.put("supported_minecraft_versions_fabric", getFabricVersionString(modifiedSrc))

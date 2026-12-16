@@ -27,7 +27,7 @@ config="radio.mixins.json"
 	side="SERVER"
 
 [[dependencies.${mod_id}]]
-	modId="voicechat-api"
+	modId="voicechat_api"
 	type="required"
 	versionRange="[${voicechat_api_version},)"
 	ordering="AFTER"
