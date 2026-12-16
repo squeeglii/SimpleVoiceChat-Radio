@@ -15,8 +15,9 @@ import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
-import javax.annotation.Nullable;
 import java.util.*;
+
+import org.jetbrains.annotations.Nullable;
 
 public class RadioData {
 

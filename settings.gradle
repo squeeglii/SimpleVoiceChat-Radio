@@ -1,8 +1,36 @@
+import java.util.regex.Pattern
+
 pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-        maven { url = 'https://maven.fabricmc.net/' }
-        maven { url = 'https://maven.maxhenkel.de/repository/public' }
-    }
+	repositories {
+		maven {
+			name = 'Architectury'
+			url = 'https://maven.architectury.dev/'
+		}
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		maven {
+			name = 'NeoForge'
+			url = 'https://maven.neoforged.net/releases'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
 }
+
+rootProject.name = 'SVC-Radio'
+
+
+// Multi-loader support
+var platforms = properties.get("enabled_platforms")
+
+if(!(platforms instanceof String)) {
+	throw new IllegalStateException("No platforms are enabled (%s) - check 'enabled_platforms' in root gradle.properties")
+}
+
+String[] platformTokens = platforms.split(Pattern.quote(","))
+
+include("common")
+if(platformTokens.contains("fabric")) include("fabric")
+if(platformTokens.contains("neoforge")) include("neoforge")

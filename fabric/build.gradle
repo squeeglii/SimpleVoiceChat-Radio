@@ -1,0 +1,215 @@
+import net.darkhax.curseforgegradle.TaskPublishCurseForge
+
+apply plugin: "com.gradleup.shadow"
+apply plugin: "com.modrinth.minotaur"
+apply plugin: "net.darkhax.curseforgegradle"
+
+apply from: "$rootDir/publishing.gradle"
+
+architectury {
+    platformSetupLoomIde()
+    fabric()
+}
+
+loom {
+    accessWidenerPath = project(":common").loom.accessWidenerPath
+
+    runs {
+        client {
+            client()
+            setRunDirectory(file("run/fabric/client"))
+            setProgramArguments(['--username', "SVC-Dev.${new Random().nextInt(1000)}"])
+            setGenerateRunConfig(true)
+        }
+
+        server {
+            server()
+            setRunDirectory(file("run/fabric/server"))
+            setProgramArguments(["--nogui"])
+            setGenerateRunConfig(true)
+        }
+    }
+}
+
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    bundle {  // Don't use shadow from the shadow plugin since it *excludes* files.
+        canBeResolved = true
+        canBeConsumed = false
+    }
+
+    compileOnly.extendsFrom common
+    runtimeOnly.extendsFrom common
+    developmentFabric.extendsFrom common
+}
+
+dependencies {
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+
+    Set<String> apiModules = [
+            'fabric-api-base',
+            'fabric-command-api-v2',
+            'fabric-lifecycle-events-v1'
+    ]
+
+    apiModules.forEach {
+        include(implementation(fabricApi.module(it, fabric_api_version)))
+    }
+
+    runtimeOnly "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    runtimeOnly "maven.modrinth:simple-voice-chat:fabric-${voicechat_mod_version}"
+    runtimeOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}:fabric-stub"
+
+    //todo: validate shadow dependencies from common are imported correctly
+
+    implementation "de.maxhenkel.configbuilder:configbuilder:${configbuilder_version}"
+    bundle "de.maxhenkel.configbuilder:configbuilder:${configbuilder_version}"
+
+    implementation "javazoom:jlayer:${jlayer_version}"
+    bundle "javazoom:jlayer:${jlayer_version}"
+
+    // Multi-loader -- common module embed.
+    common(project(path: ":common")) { transitive false }
+    bundle(project(path: ":common", configuration: "transformProductionFabric"))
+}
+
+jar {
+    archiveClassifier.set("dev")
+}
+
+sourcesJar {
+    def commonSources = project(":common").sourcesJar
+    dependsOn commonSources
+    from commonSources.archiveFile.map { zipTree(it) }
+}
+
+shadowJar {
+    dependsOn jar
+    exclude "neoforge.mods.toml"
+    exclude "architectury.common.json"
+
+    configurations = [project.configurations.bundle]
+    archiveClassifier.set("release")
+
+    relocate 'de.maxhenkel.configbuilder', "de.maxhenkel.${mod_id}.configbuilder"
+    relocate 'javazoom', "de.maxhenkel.${mod_id}.javazoom"
+}
+
+assemble.dependsOn shadowJar
+
+configurations {
+    apiElements {
+        outgoing.artifacts.clear()
+        outgoing.artifact(shadowJar)
+    }
+    runtimeElements {
+        outgoing.artifacts.clear()
+        outgoing.artifact(shadowJar)
+    }
+}
+
+//todo: see if there's a nice way to de-duplicate this across loaders.
+
+// Publishing flow -- optional via skip-publishing-init=true if it breaks your environment.
+if (project.properties["skip-publishing-init"] == "false") {
+    print("Defining publishing remotes")
+
+    apply plugin: "com.modrinth.minotaur"
+    apply from: "$rootDir/publishing.gradle"
+
+    // Qualified reference so it can be conditionally imported. -- do not remove notice, Intellij complains.
+    tasks.register('curseforge', net.darkhax.curseforgegradle.TaskPublishCurseForge) {
+        group = "upload"
+        description = "Publishes project to CurseForge"
+
+        String mcVer = project.properties["minecraft_dependency"]
+        String projectVer = project.properties["mod_base_version"]
+        String projectId = project.properties["curse_id"]
+
+        if(projectVer == null || projectVer.isBlank())
+            throw new IllegalStateException("Project version should not be null when publishing.")
+
+        apiToken = getCurseToken(project)
+
+        var shouldPublish = project.properties["debug_publishing"]
+        if(shouldPublish != null && shouldPublish.toString().equalsIgnoreCase("true"))
+            debugMode = true
+
+        def mainFile = upload(projectId, shadowJar)
+        mainFile.displayName = "[FABRIC][${mcVer}] ${mod_title} v${projectVer}"
+        mainFile.addModLoader("Fabric")
+        mainFile.addModLoader("Quilt")
+        mainFile.releaseType = project.properties["release_type"]
+        mainFile.addGameVersion("Server")
+
+        mainFile.changelogType = "markdown"
+        mainFile.changelog = new File(project.getRootDir(), "changelog.md")
+
+        for(String version: getSupportedVersions(project.properties))
+            mainFile.addGameVersion(version)
+
+        mainFile.addRequirement("simple-voice-chat")
+
+    }
+
+    tasks.modrinth.configure({
+        group = 'upload'
+    })
+    tasks.modrinthSyncBody.configure({
+        group = 'upload'
+    })
+
+    modrinth {
+        String[] versions = getSupportedVersions(project.properties);
+
+        token = getModrinthToken(project)
+        projectId = modrinth_id
+        versionName = "[FABRIC][${minecraft_dependency}] ${mod_title} v${mod_base_version}"
+        versionNumber = project.version.toString()
+        versionType = release_type.toUpperCase()
+        uploadFile = shadowJar
+        gameVersions = Arrays.asList(versions)
+        loaders = ['fabric', 'quilt']
+
+        syncBodyFrom = new File(project.getRootDir(), "readme.md").readLines().join("\n")
+        changelog = new File(project.getRootDir(), "changelog.md").readLines().join("\n")
+
+        var shouldPublish = project.properties["debug_publishing"]
+        if(shouldPublish != null && shouldPublish.toString().equalsIgnoreCase("true"))
+            setDebugMode(true)
+
+        dependencies {
+            required.project '9eGKb6K1' // Simple Voice Chat
+        }
+    }
+    tasks.modrinth.dependsOn(build)
+
+} else {
+    print("Publishing init disabled in gradle.properties.")
+
+    tasks.register('curseforge') {
+        group = 'upload'
+
+        doLast {
+            throw new GradleException("Publishing init has been disabled in gradle.properties so Curseforge publishing is not available.")
+        }
+    }
+
+    tasks.register('modrinth') {
+        group = 'upload'
+        doLast {
+            throw new GradleException('Publishing init has been disabled in gradle.properties so Modrinth publishing is not available.')
+        }
+    }
+
+    tasks.register('modrinthSyncBody') {
+        group = 'upload'
+        doLast {
+            throw new GradleException('Publishing init has been disabled in gradle.properties so Modrinth authoring is not available.')
+        }
+    }
+}

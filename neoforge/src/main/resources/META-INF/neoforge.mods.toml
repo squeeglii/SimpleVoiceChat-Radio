@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="${neoforge_loader_version_range}"
+license="All Rights Reserved"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_title}"
+authors="Max Henkel, CG360, Jahus"
+description='''This mod adds server-side FM Radios that play via Simple Voice Chat'''
+
+[[mixins]]
+config="radio.mixins.json"
+
+[[dependencies.${mod_id}]]
+	modId="neoforge"
+	type="required"
+	versionRange="${neoforge_compatibility_range}"
+	ordering="NONE"
+	side="SERVER"
+
+[[dependencies.${mod_id}]]
+	modId="minecraft"
+	type="required"
+	versionRange="${supported_minecraft_versions_neoforge}"
+	ordering="NONE"
+	side="SERVER"
+
+[[dependencies.${mod_id}]]
+	modId="voicechat_api"
+	type="required"
+	versionRange="[${voicechat_api_version},)"
+	ordering="AFTER"
+	side="SERVER"

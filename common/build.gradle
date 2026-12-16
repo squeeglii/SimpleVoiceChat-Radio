@@ -1,0 +1,51 @@
+apply plugin: "com.gradleup.shadow"
+
+architectury {
+    common(rootProject.enabled_platforms.split(","))
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/radio.accesswidener")
+}
+
+configurations {
+    common
+    bundle // Don't use shadow from the shadow plugin since it *excludes* files.
+    compileOnly.extendsFrom common
+    runtimeOnly.extendsFrom common
+    developmentFabric.extendsFrom common
+}
+
+dependencies {
+    implementation "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
+
+    implementation "de.maxhenkel.configbuilder:configbuilder:${configbuilder_version}"
+    bundle "de.maxhenkel.configbuilder:configbuilder:${configbuilder_version}"
+
+    implementation "javazoom:jlayer:${jlayer_version}"
+    bundle "javazoom:jlayer:${jlayer_version}"
+
+    // These deps *should* be provided by the downstream environment's loaders or compiled out.
+    compileOnly "net.fabricmc:sponge-mixin:${mixin_version}"
+    compileOnly "io.github.llamalad7:mixinextras-common:${mixin_extras_version}"  // do not do fabric, fix transitives?
+    compileOnly "org.jetbrains:annotations:${jetbrains_annotations_version}"
+}
+
+jar {
+    archiveClassifier.set("dev")
+}
+
+shadowJar {
+    dependsOn jar
+    exclude "architectury.common.json"
+    exclude "fabric.mod.json"
+    exclude "neoforge.mods.toml"
+
+    configurations = [project.configurations.bundle]
+    archiveClassifier.set("internal")
+
+    relocate 'de.maxhenkel.configbuilder', "de.maxhenkel.${mod_id}.configbuilder"
+    relocate 'javazoom', "de.maxhenkel.${mod_id}.javazoom"
+}
+
+assemble.dependsOn shadowJar

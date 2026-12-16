@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "${mod_id}",
-  "version": "${version}",
+  "version": "${mod_version}",
   "name": "${mod_title}",
   "description": "Simple Voice Chat Radio",
   "authors": [
     "Max Henkel",
-    "CG360"
+    "CG360",
+    "Jahus"
   ],
   "contact": {
     "discord": "https://discord.gg/94c45XagEH"
@@ -15,11 +16,9 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "de.maxhenkel.radio.Radio"
+      "de.maxhenkel.radio.RadioModFabric"
     ],
-    "voicechat": [
-      "de.maxhenkel.radio.RadioVoicechatPlugin"
-    ]
+    "voicechat": [ "de.maxhenkel.radio.RadioVoicechatPlugin" ]
   },
   "mixins": [
     "radio.mixins.json"
@@ -28,7 +27,7 @@
     "fabricloader": ">=${fabric_loader_version}",
     "minecraft": ">=${minecraft_dependency}",
     "java": ">=25",
-    "voicechat": ">=${voicechat_api_version}+${minecraft_dependency}"
+    "voicechat_api": ">=${voicechat_api_version}"
   },
   "breaks": {
     "fabric-api": "<${fabric_api_version}"

@@ -44,21 +44,21 @@ static String getCurseToken(Project project) {
 }
 
 static String[] getSupportedVersions(Map<String, ?> properties) {
-    return properties.getOrDefault("tested_minecraft_versions", "")
+    return properties.getOrDefault("supported_minecraft_versions", "")
             .toString()
             .split(Pattern.quote(","))
 }
 
 static String getFabricVersionString(Map<String, ?> properties) {
     String[] versions = getSupportedVersions(properties)
-    return versions.size() > 0
+    return versions.size() > 0 && versions[0].length() > 0
             ? ">=%s".formatted(versions[0])
             : "*"
 }
 
 static String getForgeVersionString(Map<String, ?> properties) {
     String[] versions = getSupportedVersions(properties)
-    return versions.size() > 0
+    return versions.size() > 0 && versions[0].length() > 0
             ? "[%s,)".formatted(versions[0])
             : "*"
 }

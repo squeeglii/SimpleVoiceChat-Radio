@@ -1,5 +1,6 @@
 package de.maxhenkel.radio;
 
+import de.maxhenkel.voicechat.api.ForgeVoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatApi;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
@@ -8,7 +9,6 @@ import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStoppedEvent;
 
-import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.net.URL;
@@ -16,6 +16,10 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
 
+import org.jetbrains.annotations.Nullable;
+
+// Fabric voicechat entrypoint is defined in fabric.mod.json
+@ForgeVoicechatPlugin
 public class RadioVoicechatPlugin implements VoicechatPlugin {
 
     public static String RADIOS_CATEGORY = "radios";
