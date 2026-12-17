@@ -4,6 +4,7 @@ import de.maxhenkel.configbuilder.ConfigBuilder;
 import de.maxhenkel.configbuilder.ConfigEntry;
 import de.maxhenkel.radio.Radio;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
 import java.util.Optional;
@@ -68,6 +69,14 @@ public class ServerConfig {
                 yield  Permissions.COMMANDS_GAMEMASTER;
             }
         });
+    }
+
+    public PermissionCheck getMinimumPermissionCheck() {
+        Optional<Permission> basePermission = this.getMinimumPermission();
+
+        return basePermission.isPresent()
+                ? new PermissionCheck.Require(basePermission.get())
+                : PermissionCheck.AlwaysPass.INSTANCE;
     }
 
 }

@@ -16,6 +16,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -23,6 +25,9 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,24 +38,18 @@ public class RadioCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext ctx, Commands.CommandSelection environment) {
         LiteralArgumentBuilder<CommandSourceStack> literalBuilder = Commands.literal("radio")
-                .requires(source -> {
-                    Optional<Permission> optMinPermissionLevel = Radio.SERVER_CONFIG.getMinimumPermission();
-
-                    return optMinPermissionLevel.isPresent()
-                            ? source.permissions().hasPermission(optMinPermissionLevel.get())
-                            : true; // level == 0, always accept.
-                } );
+                .requires(new PermissionProviderCheck<>(Radio.SERVER_CONFIG.getMinimumPermissionCheck()));
 
         literalBuilder
                 .then(
                     Commands.literal("create")
                             .then(
-                                Commands.argument("url", StringArgumentType.string())
+                                Commands.argument("url", StringArgument.string())
                                         .then(
-                                            Commands.argument("station_name", StringArgumentType.string())
+                                            Commands.argument("station_name", StringArgument.string())
                                                     .executes(RadioCommands::runCreateWithoutRange)
                                                     .then(
-                                                        Commands.argument("sound_radius", FloatArgumentType.floatArg(0.0f))
+                                                        Commands.argument("sound_radius", FloatArgument.floatArg(0.0f))
                                                         .executes(RadioCommands::runCreateWithRange)
                                                     )
                                         )
@@ -71,7 +70,7 @@ public class RadioCommands {
                         .then(Commands.literal("held_item")
                                 .then(Commands.literal("radius")
                                         .then(
-                                                Commands.argument("sound_radius", FloatArgumentType.floatArg(0.0f))
+                                                Commands.argument("sound_radius", FloatArgument.floatArg(0.0f))
                                                         .executes(RadioCommands::runChangeItemRadius)
                                         )
                                 )
@@ -80,7 +79,7 @@ public class RadioCommands {
                                 .then(Commands.argument("location", BlockPosArgument.blockPos())
                                         .then(Commands.literal("radius")
                                                 .then(
-                                                        Commands.argument("sound_radius", FloatArgumentType.floatArg(0.0f))
+                                                        Commands.argument("sound_radius", FloatArgument.floatArg(0.0f))
                                                                 .executes(RadioCommands::runChangeBlockRadius)
                                                 )
                                         )
@@ -93,17 +92,17 @@ public class RadioCommands {
 
 
     private static int runCreateWithRange(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String url = StringArgumentType.getString(context, "url");
-        String stationName = StringArgumentType.getString(context, "station_name");
-        float soundRadius = FloatArgumentType.getFloat(context, "sound_radius");
+        String url = StringArgument.getString(context, "url");
+        String stationName = StringArgument.getString(context, "station_name");
+        float soundRadius = FloatArgument.getFloat(context, "sound_radius");
         ServerPlayer player = context.getSource().getPlayerOrException();
 
         return runCreate(url, stationName, player, soundRadius);
     }
 
     private static int runCreateWithoutRange(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String url = StringArgumentType.getString(context, "url");
-        String stationName = StringArgumentType.getString(context, "station_name");
+        String url = StringArgument.getString(context, "url");
+        String stationName = StringArgument.getString(context, "station_name");
         ServerPlayer player = context.getSource().getPlayerOrException();
 
         return RadioCommands.runCreate(url, stationName, player, -1.0f);
@@ -146,7 +145,7 @@ public class RadioCommands {
     }
 
     private static int runChangeItemRadius(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        float soundRadius = FloatArgumentType.getFloat(context, "sound_radius");
+        float soundRadius = FloatArgument.getFloat(context, "sound_radius");
         ServerPlayer player = context.getSource().getPlayerOrException();
 
         ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND);
@@ -176,7 +175,7 @@ public class RadioCommands {
 
     private static int runChangeBlockRadius(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         BlockPos blockPos = BlockPosArgument.getBlockPos(context, "location");
-        float soundRadius = FloatArgumentType.getFloat(context, "sound_radius");
+        float soundRadius = FloatArgument.getFloat(context, "sound_radius");
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = context.getSource().getLevel();
 

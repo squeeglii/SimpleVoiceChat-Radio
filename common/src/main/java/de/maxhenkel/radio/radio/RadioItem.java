@@ -54,7 +54,7 @@ public class RadioItem {
 
         item.set(DataComponents.LORE, new ItemLore(lore));
         item.set(DataComponents.CUSTOM_NAME, Component.literal("Radio"));
-        item.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, ReferenceSortedSets.singleton(DataComponents.PROFILE)));
+        item.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false,false, ReferenceSortedSets.singleton(DataComponents.PROFILE)));
 
         return item;
     }
