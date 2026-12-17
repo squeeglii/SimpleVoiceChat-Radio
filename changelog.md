@@ -1,3 +1,7 @@
+**Changelog v2.3:**
+- Ported to NeoForge - thanks @DarthJahus!
+  - Version bump as the mod has changed architecturally. It should still be compatible.
+
 **Changelog v2.2.2 (26.3 Only):**
 - Ported to 26.3 (Thank you @DarthJahus!)
 

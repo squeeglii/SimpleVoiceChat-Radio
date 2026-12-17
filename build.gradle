@@ -98,3 +98,51 @@ idea {
         downloadJavadoc = true
     }
 }
+
+def cleanAll = tasks.register('cleanAll') {
+    group = "modgradle"
+    description = "Runs a clean operation on every project"
+    dependsOn allprojects.collect({ it.tasks.named('clean') })
+}
+
+def collectJars = tasks.register('collectJars', Copy) {
+    group = "modgradle"
+    description = "Used to gather all the jars that can be published"
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    dependsOn subprojects.collect({
+        def discovered = it.tasks.findAll().stream().filter {
+            it.name == "shadowJar"
+        }.collect()
+
+        return discovered == null
+                ? []
+                : discovered;
+    })
+
+    def jarHolderDirs = []
+
+    subprojects.each {
+        File target = new File(it.layout.buildDirectory, "libs")
+        jarHolderDirs.add(target)
+    }
+
+
+    from jarHolderDirs
+    include("*-release.jar")
+    rename { String name -> name.substring(0, name.length() - 12) + ".jar" }
+    into "$layout.buildDirectory/for-publishing"
+}
+
+tasks.register("publish-all") {
+    group = "modgradle"
+    description = "Publishes all subprojects on Modrinth & CurseForge"
+    dependsOn subprojects.collect({
+        def discoveredTasks = it.tasks.findAll().stream().filter {
+            it.name == "curseforge" || it.name == "modrinth"
+        }.collect()
+
+        return discoveredTasks == null
+                ? []
+                : discoveredTasks;
+    })
+}
