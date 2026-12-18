@@ -29,6 +29,7 @@ architectury {
 
 subprojects {
     apply plugin: "dev.architectury.loom-no-remap"
+    apply plugin: "com.gradleup.shadow"
 
     dependencies {
         minecraft "com.mojang:minecraft:${rootProject.minecraft_dependency}"
@@ -49,6 +50,110 @@ subprojects {
 
         filesMatching("fabric.mod.json") {
             expand modifiedSrc
+        }
+    }
+
+    if(project.hasProperty("loom.platform")) {
+        // Publishing flow -- optional via skip-publishing-init=true if it breaks your environment.
+        if (project.properties["skip-publishing-init"] == "false") {
+            print("Defining publishing remotes")
+
+            apply plugin: "com.modrinth.minotaur"
+            apply plugin: "net.darkhax.curseforgegradle"
+            apply from: "$rootDir/publishing.gradle"
+
+            // Qualified reference so it can be conditionally imported. -- do not remove notice, Intellij complains.
+            tasks.register('curseforge', net.darkhax.curseforgegradle.TaskPublishCurseForge) {
+                group = "upload"
+                description = "Publishes project to CurseForge"
+
+                String platform = project.property("loom.platform")
+                String mcVer = project.property("minecraft_dependency")
+                String projectVer = project.property("mod_base_version")
+                String projectId = project.property("curse_id")
+
+                if(projectVer == null || projectVer.isBlank())
+                    throw new IllegalStateException("Project version should not be null when publishing.")
+
+                apiToken = getCurseToken(project)
+
+                var shouldPublish = project.property("debug_publishing")
+                if(shouldPublish != null && shouldPublish.toString().equalsIgnoreCase("true"))
+                    debugMode = true
+
+                def mainFile = upload(projectId, shadowJar)
+                mainFile.displayName = "[${platform.toUpperCase()}][${mcVer}] ${mod_title} v${projectVer}"
+                mainFile.addModLoader(platform) //todo add quilt optionally.
+                mainFile.releaseType = project.property("release_type")
+                mainFile.addGameVersion("Server")
+
+                mainFile.changelogType = "markdown"
+                mainFile.changelog = new File(rootDir, "changelog.md")
+
+                for(String version: getSupportedVersions(rootProject.properties))
+                    mainFile.addGameVersion(version)
+
+                mainFile.addRequirement("simple-voice-chat")
+
+            }
+
+            tasks.modrinth.configure({
+                group = 'upload'
+            })
+            tasks.modrinthSyncBody.configure({
+                group = 'upload'
+            })
+
+            modrinth {
+                String platform = project.property("loom.platform")
+                String[] versions = getSupportedVersions(rootProject.properties);
+
+                token = getModrinthToken(project)
+                projectId = modrinth_id
+                versionName = "[${platform.toUpperCase()}][${minecraft_dependency}] ${mod_title} v${mod_base_version}"
+                versionNumber = project.version.toString()
+                versionType = release_type.toUpperCase()
+                uploadFile = shadowJar
+                gameVersions = Arrays.asList(versions)
+                loaders = [ platform ]
+
+                syncBodyFrom = new File(project.getRootDir(), "readme.md").readLines().join("\n")
+                changelog = new File(project.getRootDir(), "changelog.md").readLines().join("\n")
+
+                var shouldPublish = project.property("debug_publishing")
+                if(shouldPublish != null && shouldPublish.toString().equalsIgnoreCase("true"))
+                    setDebugMode(true)
+
+                dependencies {
+                    required.project '9eGKb6K1' // Simple Voice Chat
+                }
+            }
+            tasks.modrinth.dependsOn(build)
+
+        } else {
+            print("Publishing init disabled in gradle.properties.")
+
+            tasks.register('curseforge') {
+                group = 'upload'
+
+                doLast {
+                    throw new GradleException("Publishing init has been disabled in gradle.properties so Curseforge publishing is not available.")
+                }
+            }
+
+            tasks.register('modrinth') {
+                group = 'upload'
+                doLast {
+                    throw new GradleException('Publishing init has been disabled in gradle.properties so Modrinth publishing is not available.')
+                }
+            }
+
+            tasks.register('modrinthSyncBody') {
+                group = 'upload'
+                doLast {
+                    throw new GradleException('Publishing init has been disabled in gradle.properties so Modrinth authoring is not available.')
+                }
+            }
         }
     }
 }
